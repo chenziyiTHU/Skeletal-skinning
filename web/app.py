@@ -10,7 +10,7 @@ app = Flask(__name__)
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MESH_PATH = os.path.join(BASE_DIR, 'mesh', 'bot.obj')
-SKELETON_PATH = os.path.join(BASE_DIR, 'skeleton_bone.json')
+SKELETON_PATH = os.path.join(BASE_DIR, 'bone', 'skeleton_bone.json')
 ANIMATION_DIR = os.path.join(BASE_DIR, 'animation')
 OUTPUT_DIR = os.path.join(BASE_DIR, 'output')
 
@@ -105,7 +105,7 @@ def get_mesh():
 
 @app.route('/api/skeleton')
 def get_skeleton():
-    return send_from_directory(BASE_DIR, 'skeleton_bone.json')
+    return send_from_directory(BASE_DIR, 'bone/skeleton_bone.json')
 
 
 @app.route('/api/animation/<name>')
