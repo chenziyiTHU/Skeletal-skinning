@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Character Animation Viewer</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div id="loading">
+  <div class="loading-inner">
+    <div class="spinner"></div>
+    <h2 id="loading-title">3D Character Animation Viewer</h2>
+    <p id="loading-text">初始化中...</p>
+    <div class="progress-bar"><div id="progress-fill"></div></div>
+    <p id="loading-detail" class="detail"></p>
+  </div>
+</div>
+
+<!-- Main app -->
+<div id="app" style="display:none">
+  <header id="header">
+    <div class="header-left">
+      <span class="logo">⬡</span>
+      <h1>3D Character Animation <span class="subtitle">骨骼蒙皮动画演示</span></h1>
+    </div>
+    <div class="header-right">
+      <span id="fps-display" class="badge">-- FPS</span>
+      <span id="frame-display" class="badge">Frame 0</span>
+    </div>
+  </header>
+
+  <div id="layout">
+    <!-- Sidebar -->
+    <aside id="sidebar">
+
+      <section class="panel">
+        <div class="panel-title">动画序列</div>
+        <div class="radio-group" id="animation-group">
+          <label class="radio-item active" data-value="strut_walking">
+            <span class="radio-dot"></span>
+            <span class="radio-icon">🚶</span>
+            <div>
+              <div class="radio-label">Strut Walking</div>
+              <div class="radio-desc">走路动画</div>
+            </div>
+          </label>
+          <label class="radio-item" data-value="rumba_dancing">
+            <span class="radio-dot"></span>
+            <span class="radio-icon">💃</span>
+            <div>
+              <div class="radio-label">Rumba Dancing</div>
+              <div class="radio-desc">舞蹈动画</div>
+            </div>
+          </label>
+          <label class="radio-item" data-value="flair">
+            <span class="radio-dot"></span>
+            <span class="radio-icon">🤸</span>
+            <div>
+              <div class="radio-label">Flair</div>
+              <div class="radio-desc">特技动画</div>
+            </div>
+          </label>
+        </div>
+        <div class="import-wrap">
+          <input type="file" id="anim-file-input" accept=".json" style="display:none" />
+          <button id="btn-import-anim" class="import-btn">＋ 导入动画 JSON</button>
+          <span id="import-error" class="import-error"></span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">蒙皮算法</div>
+        <div class="radio-group" id="skinning-group">
+          <label class="radio-item active" data-value="heat_diffusion">
+            <span class="radio-dot"></span>
+            <span class="radio-icon">🌡️</span>
+            <div>
+              <div class="radio-label">热扩散 Heat Diffusion</div>
+              <div class="radio-desc">平滑权重分布</div>
+            </div>
+          </label>
+          <label class="radio-item" data-value="nearest_bone">
+            <span class="radio-dot"></span>
+            <span class="radio-icon">📐</span>
+            <div>
+              <div class="radio-label">最近骨骼 Nearest Bone</div>
+              <div class="radio-desc">硬性权重分配</div>
+            </div>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">显示模式</div>
+        <div class="radio-group" id="view-group">
+          <label class="radio-item active" data-value="mesh">
+            <span class="radio-dot"></span>
+            <span class="radio-icon">🔷</span>
+            <div class="radio-label">网格 Mesh</div>
+          </label>
+          <label class="radio-item" data-value="wireframe">
+            <span class="radio-dot"></span>
+            <span class="radio-icon">🔲</span>
+            <div class="radio-label">线框 Wireframe</div>
+          </label>
+          <label class="radio-item" data-value="skeleton">
+            <span class="radio-dot"></span>
+            <span class="radio-icon">🦴</span>
+            <div class="radio-label">骨架 Skeleton</div>
+          </label>
+          <label class="radio-item" data-value="weights">
+            <span class="radio-dot"></span>
+            <span class="radio-icon">🎨</span>
+            <div class="radio-label">权重图 Weight Map</div>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel" id="bone-panel" style="display:none">
+        <div class="panel-title">骨骼选择 (权重可视化)</div>
+        <select id="bone-select"></select>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">场景信息</div>
+        <div class="info-grid">
+          <div class="info-row">
+            <span class="info-label">顶点数</span>
+            <span class="info-value" id="info-vertices">-</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">面片数</span>
+            <span class="info-value" id="info-faces">-</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">骨骼数</span>
+            <span class="info-value" id="info-bones">-</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">帧数</span>
+            <span class="info-value" id="info-frames">-</span>
+          </div>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- Viewport -->
+    <div id="viewport">
+      <canvas id="canvas"></canvas>
+
+      <!-- Playback controls -->
+      <div id="playback">
+        <button id="btn-prev" class="ctrl-btn" title="上一帧">⏮</button>
+        <button id="btn-play" class="ctrl-btn play-btn" title="播放/暂停">⏸</button>
+        <button id="btn-next" class="ctrl-btn" title="下一帧">⏭</button>
+        <div class="ctrl-divider"></div>
+        <button id="btn-reset-camera" class="ctrl-btn" title="恢复默认视角">⌂</button>
+        <button id="btn-reset-tpose" class="ctrl-btn" title="恢复 T-Pose">T</button>
+        <div class="progress-wrap">
+          <input type="range" id="timeline" min="0" max="100" value="0" step="0.1" />
+        </div>
+        <div class="speed-wrap">
+          <span class="speed-label">速度</span>
+          <input type="range" id="speed-slider" min="0.1" max="3.0" step="0.1" value="1.0" />
+          <span id="speed-value">1.0×</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="js/viewer.js"></script>
+</body>
+</html>
